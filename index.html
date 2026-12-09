@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0B192C">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="description" content="مُبصر - المساعد الصوتي الذكي للمكفوفين وضعاف البصر">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230B192C'/%3E%3Crect x='56' y='26' width='80' height='140' rx='16' stroke='%2300E5C3' stroke-width='10' fill='none'/%3E%3Cpath d='M30 102 C54 102, 66 60, 84 96 C102 132, 114 66, 138 90 C150 102, 162 84, 168 78' stroke='%23FFB703' stroke-width='10' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+    <title>مُبصر | Mubsir - صوتك هو عينك</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #07111E; color: #FFFFFF; user-select: none; }
+        @keyframes pulse-ring { 0% { transform: scale(0.85); opacity: 0.8; } 50% { transform: scale(1.15); opacity: 0.3; } 100% { transform: scale(0.85); opacity: 0.8; } }
+        .listening-ring { animation: pulse-ring 1.8s infinite ease-in-out; }
+        @keyframes wave { 0%, 100% { height: 12px; } 50% { height: 48px; } }
+        .sound-bar { width: 6px; background: linear-gradient(to top, #00E5C3, #FFB703); border-radius: 999px; }
+        .active-wave .sound-bar:nth-child(1) { animation: wave 0.9s infinite 0.1s; }
+        .active-wave .sound-bar:nth-child(2) { animation: wave 0.9s infinite 0.3s; }
+        .active-wave .sound-bar:nth-child(3) { animation: wave 0.9s infinite 0.5s; }
+        .active-wave .sound-bar:nth-child(4) { animation: wave 0.9s infinite 0.2s; }
+        .active-wave .sound-bar:nth-child(5) { animation: wave 0.9s infinite 0.4s; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 max-w-md mx-auto">
+    <header class="flex items-center justify-between bg-[#0F233C] p-4 rounded-2xl border border-teal-500/30 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-900 to-teal-600 flex items-center justify-center border border-teal-300/40">
+                <svg class="w-8 h-8 text-white" viewBox="0 0 64 64" fill="none">
+                    <rect x="18" y="8" width="28" height="48" rx="6" stroke="#00E5C3" stroke-width="4"/>
+                    <path d="M10 34 C18 34, 22 20, 28 32 C34 44, 38 22, 46 30 C50 34, 54 28, 56 26" stroke="#FFB703" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black text-white">مُبـصِـر <span class="text-teal-400 text-sm font-bold">MUBSIR</span></h1>
+                <p class="text-xs text-amber-400 font-bold">صوتك هو عينك</p>
+            </div>
+        </div>
+        <button id="installBtn" class="hidden bg-amber-500 text-slate-950 font-black px-3 py-2 rounded-xl text-sm flex items-center gap-1">
+            <i data-lucide="download" class="w-4 h-4"></i><span>تثبيت</span>
+        </button>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center justify-center my-4 gap-5">
+        <div class="w-full bg-[#0F233C] rounded-3xl p-5 border-2 border-teal-500/40 shadow-xl min-h-[160px] flex flex-col justify-between" aria-live="polite">
+            <div class="flex items-center justify-between text-xs text-teal-300 border-b border-slate-700 pb-2">
+                <span id="statusBadge" class="flex items-center gap-1.5 font-bold"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>في انتظار التفعيل</span>
+                <span id="voiceTypeBadge" class="bg-slate-800 px-2 py-0.5 rounded-md text-amber-300">صوت أنثى (1)</span>
+            </div>
+            <div class="my-3 text-center">
+                <p id="assistantSpeech" class="text-xl font-bold text-white leading-relaxed">"اضغط في أي مكان على الشاشة أو اضغط زر رفع الصوت 3 مرات للبدء"</p>
+                <p id="userTranscript" class="text-sm text-teal-300 mt-2 font-medium min-h-[20px]"></p>
+            </div>
+            <div id="waveContainer" class="flex items-center justify-center gap-1.5 h-12">
+                <div class="sound-bar h-3"></div><div class="sound-bar h-3"></div><div class="sound-bar h-3"></div><div class="sound-bar h-3"></div><div class="sound-bar h-3"></div>
+            </div>
+        </div>
+
+        <div class="relative flex items-center justify-center my-2">
+            <div id="pulseRing" class="absolute w-44 h-44 rounded-full bg-teal-400/20 hidden listening-ring"></div>
+            <button id="mainMicBtn" class="relative z-10 w-36 h-36 rounded-full bg-gradient-to-tr from-teal-500 to-blue-600 text-white shadow-2xl flex flex-col items-center justify-center border-4 border-amber-400 active:scale-95">
+                <i data-lucide="mic" class="w-14 h-14 mb-1"></i><span class="text-sm font-black">تحدّث الآن</span>
+            </button>
+        </div>
+
+        <button id="volumeUpSimBtn" class="w-full bg-slate-800/90 text-amber-300 border border-amber-400/40 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+            <i data-lucide="volume-2" class="w-5 h-5"></i>
+            <span>محاكاة: اضغط 3 مرات لفتح المساعد (<span id="volClickCount">0</span>/3)</span>
+        </button>
+    </main>
+
+    <footer class="grid grid-cols-2 gap-2.5">
+        <button onclick="handleVoiceCommand('اتصل')" class="bg-[#0F233C] border-2 border-teal-500/30 p-3 rounded-2xl flex items-center gap-3 text-right">
+            <div class="p-2 bg-green-500/20 text-green-400 rounded-xl"><i data-lucide="phone-call" class="w-6 h-6"></i></div>
+            <div><div class="font-bold text-sm">المكالمات</div><div class="text-[11px] text-slate-400">"اتصل بـ [الاسم]"</div></div>
+        </button>
+        <button onclick="handleVoiceCommand('افتح واتساب')" class="bg-[#0F233C] border-2 border-teal-500/30 p-3 rounded-2xl flex items-center gap-3 text-right">
+            <div class="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl"><i data-lucide="message-circle" class="w-6 h-6"></i></div>
+            <div><div class="font-bold text-sm">واتساب</div><div class="text-[11px] text-slate-400">"افتح واتساب"</div></div>
+        </button>
+        <button onclick="handleVoiceCommand('غير الصوت')" class="bg-[#0F233C] border-2 border-teal-500/30 p-3 rounded-2xl flex items-center gap-3 text-right">
+            <div class="p-2 bg-amber-500/20 text-amber-400 rounded-xl"><i data-lucide="audio-waveform" class="w-6 h-6"></i></div>
+            <div><div class="font-bold text-sm">تغيير الصوت</div><div class="text-[11px] text-slate-400">"صوت رجل / أنثى"</div></div>
+        </button>
+        <button onclick="handleVoiceCommand('الأذونات')" class="bg-[#0F233C] border-2 border-teal-500/30 p-3 rounded-2xl flex items-center gap-3 text-right">
+            <div class="p-2 bg-blue-500/20 text-blue-400 rounded-xl"><i data-lucide="shield-check" class="w-6 h-6"></i></div>
+            <div><div class="font-bold text-sm">الأذونات</div><div class="text-[11px] text-slate-400">"تفعيل الأذونات"</div></div>
+        </button>
+    </footer>
+
+    <div id="callModal" class="fixed inset-0 bg-slate-950/95 z-50 hidden flex-col items-center justify-between p-8 text-center">
+        <div class="mt-10">
+            <div class="w-24 h-24 rounded-full bg-green-500/20 border-4 border-green-400 flex items-center justify-center mx-auto mb-4 animate-bounce">
+                <i data-lucide="phone-outgoing" class="w-12 h-12 text-green-400"></i>
+            </div>
+            <h2 id="callerName" class="text-3xl font-black text-white mb-2">جاري الاتصال...</h2>
+            <p id="callerNumber" class="text-xl text-teal-300 font-mono">01000000000</p>
+            <p class="mt-6 text-amber-400 font-bold text-lg bg-slate-900 p-3 rounded-xl border border-amber-500/30">قل: "انهي المكالمة" للإنهاء</p>
+        </div>
+        <button onclick="endActiveCall()" class="w-full py-5 bg-red-600 text-white rounded-3xl font-black text-2xl flex items-center justify-center gap-3">
+            <i data-lucide="phone-off" class="w-8 h-8"></i><span>إنهاء المكالمة</span>
+        </button>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let contacts = JSON.parse(localStorage.getItem('mubsir_contacts')) || [
+            { name: "أحمد", phone: "01012345678" }, { name: "محمد", phone: "01112345678" },
+            { name: "أمي", phone: "01212345678" }, { name: "أبي", phone: "01512345678" },
+            { name: "الطوارئ", phone: "123" }
+        ];
+        const synth = window.speechSynthesis;
+        let voices = [], selectedVoiceIndex = parseInt(localStorage.getItem('mubsir_voice_index')) || 0;
+        let preferredGender = localStorage.getItem('mubsir_voice_gender') || 'female', isSpeaking = false, inCall = false;
+
+        function loadVoices() {
+            voices = synth.getVoices().filter(v => v.lang.includes('ar') || v.lang.includes('AR'));
+            if (voices.length === 0) voices = synth.getVoices();
+            document.getElementById('voiceTypeBadge').textContent = (preferredGender === 'male' ? 'صوت رجل' : 'صوت أنثى') + ' (' + (selectedVoiceIndex + 1) + ')';
+        }
+        if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+        loadVoices();
+
+        function updateStatus(text, color) {
+            document.getElementById('statusBadge').innerHTML = '<span class="w-2.5 h-2.5 rounded-full ' + color + ' inline-block"></span> ' + text;
+        }
+
+        function speak(text, listenAfter = true) {
+            if (!synth) return;
+            synth.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'ar-SA';
+            if (voices.length > 0) u.voice = voices[selectedVoiceIndex % voices.length];
+            u.pitch = preferredGender === 'male' ? 0.85 : 1.15;
+            u.rate = preferredGender === 'male' ? 0.95 : 1.0;
+            document.getElementById('assistantSpeech').textContent = '"' + text + '"';
+            updateStatus('يتحدث المساعد...', 'bg-teal-400');
+            u.onstart = () => { isSpeaking = true; stopListening(); };
+            u.onend = () => { isSpeaking = false; if (listenAfter) setTimeout(startListening, 400); else updateStatus('جاهز للاستماع', 'bg-amber-400'); };
+            synth.speak(u);
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = SpeechRecognition ? new SpeechRecognition() : null, isListening = false;
+        if (recognition) {
+            recognition.lang = 'ar-EG';
+            recognition.onstart = () => { isListening = true; document.getElementById('pulseRing').classList.remove('hidden'); document.getElementById('waveContainer').classList.add('active-wave'); updateStatus('أستمع إليك الآن...', 'bg-green-400'); };
+            recognition.onresult = (e) => {
+                const t = e.results[e.results.length - 1][0].transcript;
+                document.getElementById('userTranscript').textContent = 'سمعت: ' + t;
+                if (e.results[e.results.length - 1].isFinal) handleVoiceCommand(t.trim());
+            };
+            recognition.onend = () => { isListening = false; document.getElementById('pulseRing').classList.add('hidden'); document.getElementById('waveContainer').classList.remove('active-wave'); };
+        }
+        function startListening() { if (recognition && !isListening && !isSpeaking) try { recognition.start(); } catch(e){} }
+        function stopListening() { if (recognition && isListening) try { recognition.stop(); } catch(e){} }
+
+        function handleVoiceCommand(cmd) {
+            cmd = cmd.toLowerCase();
+            if (cmd.includes('اذونات') || cmd.includes('أذونات') || cmd.includes('صلاحيات')) {
+                navigator.mediaDevices.getUserMedia({ audio: true }).then(() => speak('تم تفعيل إذن الميكروفون بنجاح.')).catch(() => speak('يرجى السماح بالميكروفون.'));
+                return;
+            }
+            if (inCall && (cmd.includes('انهي') || cmd.includes('اقفل'))) { endActiveCall(); return; }
+            if (cmd.includes('رجل') || cmd.includes('راجل')) { preferredGender = 'male'; localStorage.setItem('mubsir_voice_gender', 'male'); loadVoices(); speak('تم تغيير الصوت إلى صوت رجل وتم تثبيته.'); return; }
+            if (cmd.includes('انثى') || cmd.includes('أنثى') || cmd.includes('بنت')) { preferredGender = 'female'; localStorage.setItem('mubsir_voice_gender', 'female'); loadVoices(); speak('تم تغيير الصوت إلى صوت أنثى وتم تثبيته.'); return; }
+            if (cmd.includes('غير الصوت')) { selectedVoiceIndex++; localStorage.setItem('mubsir_voice_index', selectedVoiceIndex); loadVoices(); speak('تم تغيير نبرة الصوت وتثبيتها.'); return; }
+            if (cmd.includes('اتصل') || cmd.includes('كلم')) {
+                const nums = cmd.replace(/[^0-9]/g, '');
+                if (nums.length >= 3) { initiateCall(nums, nums); return; }
+                const name = cmd.replace(/اتصل بـ|اتصل ب|اتصل|كلم/g, '').trim();
+                const found = contacts.find(c => name.includes(c.name) || c.name.includes(name));
+                if (found) initiateCall(found.name, found.phone);
+                else { speak('جاري فتح لوحة الاتصال.'); setTimeout(() => window.location.href = 'tel:', 1500); }
+                return;
+            }
+            if (cmd.includes('واتس')) { speak('جاري فتح واتساب', false); setTimeout(() => window.location.href = 'whatsapp://send', 1200); return; }
+            if (cmd.includes('الساعة') || cmd.includes('الوقت')) { speak('الساعة الآن ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })); return; }
+            speak('يمكنك أن تقول: اتصل بأحمد، أو افتح واتساب، أو غير الصوت إلى رجل أو أنثى.');
+        }
+
+        function initiateCall(name, phone) {
+            inCall = true;
+            document.getElementById('callerName').textContent = name;
+            document.getElementById('callerNumber').textContent = phone;
+            document.getElementById('callModal').classList.remove('hidden');
+            document.getElementById('callModal').classList.add('flex');
+            speak('جاري الاتصال بـ ' + name + '. قل انهي المكالمة لإغلاق الخط.');
+            setTimeout(() => window.location.href = 'tel:' + phone, 2000);
+        }
+
+        function endActiveCall() {
+            inCall = false;
+            document.getElementById('callModal').classList.add('hidden');
+            document.getElementById('callModal').classList.remove('flex');
+            speak('تم إنهاء المكالمة.');
+        }
+
+        let clicks = 0, timer = null;
+        function handleTriple() {
+            clicks++; document.getElementById('volClickCount').textContent = clicks;
+            clearTimeout(timer);
+            if (clicks >= 3) { clicks = 0; document.getElementById('volClickCount').textContent = '0'; speak('السلام عليكم، أنا جهاز للمساعدة. تفضل بطلبك الآن.', true); }
+            else timer = setTimeout(() => { clicks = 0; document.getElementById('volClickCount').textContent = '0'; }, 1500);
+        }
+        document.getElementById('volumeUpSimBtn').addEventListener('click', handleTriple);
+        window.addEventListener('keydown', (e) => { if (e.key === 'AudioVolumeUp' || e.key === 'ArrowUp') handleTriple(); });
+        document.getElementById('mainMicBtn').addEventListener('click', () => {
+            if (!localStorage.getItem('mubsir_welcomed')) { localStorage.setItem('mubsir_welcomed', 'true'); speak('السلام عليكم، أنا جهاز للمساعدة. تفضل بطلبك الآن.', true); }
+            else isListening ? stopListening() : startListening();
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').then(reg => {
+                    reg.update();
+                    reg.addEventListener('updatefound', () => {
+                        const nw = reg.installing;
+                        nw.addEventListener('statechange', () => {
+                            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                                speak('تم تحديث تطبيق مبصر إلى أحدث إصدار.', false);
+                                setTimeout(() => window.location.reload(), 1800);
+                            }
+                        });
+                    });
+                });
+            });
+        }
+
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault(); deferredPrompt = e;
+            document.getElementById('installBtn').classList.remove('hidden');
+        });
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById('installBtn').classList.add('hidden'); }
+        });
+    </script>
+</body>
+</html>
